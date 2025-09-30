@@ -1,0 +1,28 @@
+[
+  {
+    "id": 1,
+    "question_text": "The ratio 5 : 4 expressed as a percent equals:",
+    "options": [
+      "12.5%",
+      "40%",
+      "80%",
+      "125%"
+    ],
+    "answer_text": "d",
+    "difficulty": "Very easy",
+    "tags": "Percentages"
+  },
+  {
+    "id": 2,
+    "question_text": "3.5 can be expressed in terms of percentage as:",
+    "options": [
+      "0.35%",
+      "3.5%",
+      "35%",
+      "350%"
+    ],
+    "answer_text": "d",
+    "difficulty": "Very easy",
+    "tags": "Percentages"
+  }
+]

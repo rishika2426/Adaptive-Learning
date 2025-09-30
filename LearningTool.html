@@ -1,0 +1,231 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Adaptive Learning</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- React + Babel CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body {
+        font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        margin: 0;
+        background: linear-gradient(135deg, #e0f2fe, #fef9c3);
+        color: #1e293b;
+      }
+      header {
+        text-align: center;
+        padding: 24px;
+        background: linear-gradient(90deg, #2563eb, #9333ea);
+        color: white;
+        border-radius: 0 0 20px 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+      .container {
+        max-width: 960px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      .card {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        margin-bottom: 20px;
+        transition: transform 0.2s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+      }
+      h2, h3 {
+        margin-top: 0;
+        color: #334155;
+      }
+      .btn {
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+      }
+      .btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      }
+      .btn-primary {
+        background: linear-gradient(90deg, #2563eb, #9333ea);
+        color: white;
+      }
+      .btn-secondary {
+        background: #f1f5f9;
+        color: #334155;
+      }
+      input {
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        margin-left: 8px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        padding: 8px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      th {
+        background: #f1f5f9;
+        text-align: left;
+      }
+      ol {
+        padding-left: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Adaptive Learning</h1>
+      <p>Personalized Assessment & Practice Tool</p>
+    </header>
+    <div class="container">
+      <div id="root"></div>
+    </div>
+
+    <script>
+      window.__QUESTION_BANK__ = [
+        {"id": 1, "question_text": "The ratio 5 : 4 expressed as a percent equals:", "options": ["12.5%", "40%", "80%", "125%"], "answer_text": "125%", "difficulty_level": 1, "fundamentals": ["grasping", "retention"]},
+        {"id": 23, "question_text": "A student multiplied a number by 4/5 instead of 5/4. What is the percentage error?", "options": ["30", "36", "42", "48"], "answer_text": "36", "difficulty_level": 2, "fundamentals": ["grasping"]},
+        {"id": 44, "question_text": "A student got 80% marks... how many marks did he get out of 80 in the fourth subject?", "options": ["60", "66", "72", "76"], "answer_text": "76", "difficulty_level": 3, "fundamentals": ["application", "grasping"]},
+        {"id": 61, "question_text": "Joy's income is 50% more than Kim's income... what is Kim’s income?", "options": ["42000", "45000", "54000", "36000"], "answer_text": "45000", "difficulty_level": 5, "fundamentals": ["application", "retention"]}
+      ];
+    </script>
+
+    <script type="text/babel">
+const { useState, useEffect } = React;
+const QUESTION_BANK = window.__QUESTION_BANK__;
+
+function sampleQuestion(difficulty){
+  let pool = QUESTION_BANK.filter(q=>q.difficulty_level===difficulty);
+  if(pool.length===0){
+    pool = QUESTION_BANK.filter(q=>Math.abs(q.difficulty_level - difficulty) <=1);
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function Report({history}){
+  const fundamentals = ['listening','grasping','retention','application'];
+  const stats = {};
+  fundamentals.forEach(f=> stats[f] = {correct:0, total:0});
+  history.forEach(h=>{
+    h.q.fundamentals.forEach(f=>{
+      stats[f].total +=1;
+      if(h.correct) stats[f].correct +=1;
+    });
+  });
+  return (
+    <div className="card">
+      <h3>📊 Diagnostic Report</h3>
+      <table>
+        <thead><tr><th>Fundamental</th><th>Accuracy</th></tr></thead>
+        <tbody>
+          {fundamentals.map(f=>{
+            const s = stats[f];
+            const acc = s.total? Math.round(100*s.correct/s.total): '—';
+            return <tr key={f}><td style={{textTransform:'capitalize'}}>{f}</td><td>{acc}{s.total? '%':''}</td></tr>
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function App(){
+  const [studentName, setStudentName] = useState('');
+  const [mode, setMode] = useState(null);
+  const [level, setLevel] = useState(2);
+  const [history, setHistory] = useState([]);
+  const [currentQ, setCurrentQ] = useState(null);
+  const [answer, setAnswer] = useState('');
+  const [report, setReport] = useState(null);
+
+  useEffect(()=>{ if(mode==='assessment') nextQuestion(level); },[mode]);
+
+  function nextQuestion(lvl){ setCurrentQ(sampleQuestion(lvl)); setAnswer(''); }
+
+  function submitAnswer(){
+    if(!currentQ) return;
+    const correct = (answer.trim().toLowerCase() === currentQ.answer_text.toString().trim().toLowerCase());
+    setHistory(prev=>[...prev, {q: currentQ, chosen: answer, correct}]);
+    const newLevel = clamp(level + (correct?1:-1), 1, 5);
+    setLevel(newLevel);
+    setTimeout(()=> { nextQuestion(newLevel); }, 600);
+  }
+
+  function finishAssessment(){ setMode(null); setReport(true); }
+  function startPractice(d){ setMode('practice'); setCurrentQ(sampleQuestion(d)); }
+
+  return (
+    <div>
+      <div className="card">
+        <h2>🎯 Start Your Session</h2>
+        <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+          <label>Student: <input value={studentName} onChange={e=>setStudentName(e.target.value)} /></label>
+          <button className="btn btn-primary" onClick={()=>{ setHistory([]); setMode('assessment'); setReport(null); setLevel(2); }}>Start Adaptive Assessment</button>
+          <button className="btn btn-secondary" onClick={()=>startPractice(2)}>Practice (Medium)</button>
+          <button className="btn btn-secondary" onClick={()=>{ setMode(null); setReport(true); }}>Show Report</button>
+        </div>
+      </div>
+
+      {mode==='assessment' && currentQ && (
+        <div className="card">
+          <h3>📝 Adaptive Question — Difficulty {currentQ.difficulty_level}</h3>
+          <p>{currentQ.question_text}</p>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+            {currentQ.options.map((opt,i)=>(
+              <button key={i} className='btn btn-secondary' onClick={()=>setAnswer(opt)}>{opt}</button>
+            ))}
+          </div>
+          <div style={{marginTop:12}}>
+            <input placeholder='Type/choose answer' value={answer} onChange={e=>setAnswer(e.target.value)} />
+            <button className='btn btn-primary' onClick={submitAnswer} style={{marginLeft:8}}>Submit</button>
+            <button className='btn btn-secondary' onClick={finishAssessment} style={{marginLeft:8}}>Finish</button>
+          </div>
+        </div>
+      )}
+
+      {mode==='practice' && currentQ && (
+        <div className="card">
+          <h3>💡 Practice — Difficulty {currentQ.difficulty_level}</h3>
+          <p>{currentQ.question_text}</p>
+          <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+            {currentQ.options.map((o,idx)=>(<button key={idx} className='btn btn-secondary' onClick={()=>alert('Answer selected: '+o)}>{o}</button>))}
+            <button className='btn btn-primary' onClick={()=>setMode(null)}>Exit Practice</button>
+          </div>
+        </div>
+      )}
+
+      {report && <Report history={history} />}
+
+      <div className="card">
+        <h3>🕒 Session History</h3>
+        <ol>
+          {history.slice(-10).reverse().map((h,idx)=>(
+            <li key={idx}>
+              <strong>Q:</strong> {h.q.question_text} — <em>{h.correct? '✅ Correct':'❌ Wrong'}</em> — Fundamentals: {h.q.fundamentals.join(', ')}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>
